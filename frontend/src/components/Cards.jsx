@@ -21,7 +21,14 @@ function Cards({ car }) {
 
   return (
     <div className="car-card">
-      <img src={car.image} alt={`${car.brand} ${car.model}`} />
+      <img
+        src={
+          car.image?.startsWith("/")
+            ? `${import.meta.env.BASE_URL}${car.image.slice(1)}`
+            : car.image
+        }
+        alt={`${car.brand} ${car.model}`}
+      />
 
       <div className="car-details">
         <h3>

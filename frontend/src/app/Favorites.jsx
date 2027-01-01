@@ -65,7 +65,14 @@ function Favorites() {
             <div className="favorites-list">
               {favorites.map((car) => (
                 <div className="favorite-item" key={car.id}>
-                  <img src={car.image} alt={`${car.brand} ${car.model}`} />
+                  <img
+                    src={
+                      car.image?.startsWith("/")
+                        ? `${import.meta.env.BASE_URL}${car.image.slice(1)}`
+                        : car.image
+                    }
+                    alt={`${car.brand} ${car.model}`}
+                  />
 
                   <div className="favorite-details">
                     <h3>
