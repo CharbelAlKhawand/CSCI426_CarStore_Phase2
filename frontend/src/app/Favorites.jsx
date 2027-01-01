@@ -1,29 +1,44 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { getFavorites, deleteFavorite } from "../api/favoriteApi";
 import "./Favorites.css";
 
-function loadFavorites() {
-  try {
-    const saved = localStorage.getItem("favorites");
-    const cars = saved ? JSON.parse(saved) : [];
-    return Array.isArray(cars) ? cars : [];
-  } catch {
-    return [];
-  }
-}
-
 function Favorites() {
-  const [favorites, setFavorites] = useState(loadFavorites);
+  const [favorites, setFavorites] = useState([]);
+  const [error, setError] = useState("");
 
-  function removeFavorite(id) {
-    const updated = favorites.filter((car) => car.id !== id);
-    setFavorites(updated);
-    localStorage.setItem("favorites", JSON.stringify(updated));
+  useEffect(() => {
+    loadFavorites();
+  }, []);
+
+  async function loadFavorites() {
+    try {
+      const response = await getFavorites();
+      setFavorites(response.data);
+    } catch (err) {
+      setError("Failed to load favorites.");
+    }
   }
 
-  function clearFavorites() {
-    setFavorites([]);
-    localStorage.removeItem("favorites");
+  async function removeFavorite(id) {
+    try {
+      await deleteFavorite(id);
+      setFavorites((previous) => previous.filter((car) => car.id !== id));
+    } catch (err) {
+      setError("Failed to remove favorite.");
+    }
+  }
+
+  async function clearFavorites() {
+    try {
+      for (const car of favorites) {
+        await deleteFavorite(car.id);
+      }
+    } catch (err) {
+      setError("Failed to clear all favorites.");
+    }
+
+    await loadFavorites();
   }
 
   return (
@@ -36,9 +51,11 @@ function Favorites() {
       <section className="favorites-content">
         <h2>Saved Cars ({favorites.length})</h2>
 
+        {error && <p>{error}</p>}
+
         {favorites.length === 0 ? (
           <div className="favorites-empty">
-            <p>You haven't added any cars to your favorites yet.</p>
+            <p>You haven't added any cars yet.</p>
             <Link to="/store" className="btn btn-primary">
               Browse Cars
             </Link>
@@ -48,15 +65,15 @@ function Favorites() {
             <div className="favorites-list">
               {favorites.map((car) => (
                 <div className="favorite-item" key={car.id}>
-                  <img src={car.image} alt={`${car.type} ${car.model}`} />
+                  <img src={car.image} alt={`${car.brand} ${car.model}`} />
 
                   <div className="favorite-details">
                     <h3>
-                      {car.type} {car.model}
+                      {car.brand} {car.model}
                     </h3>
                     <p>Year: {car.year}</p>
                     <p>HP: {car.hp}</p>
-                    <p>Price: ${car.price.toLocaleString()}</p>
+                    <p>Price: ${Number(car.price).toLocaleString()}</p>
                   </div>
 
                   <button
